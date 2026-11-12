@@ -39,6 +39,13 @@ const offlineHtml = (error) => `<!doctype html>
 </body>
 </html>`;
 
+// A request that fails while the phone is online is tried once more before
+// the offline page shows: a short drop on the way is not a lost network.
+const fetchAgain = (req) =>
+  fetch(req).catch((error) =>
+    self.navigator.onLine ? fetch(req) : Promise.reject(error),
+  );
+
 const keep = (req, res) => {
   if (res.status !== 200 || res.type !== "basic") return;
   const copy = res.clone();
@@ -106,7 +113,7 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     if (!offlineOk) return;
     event.respondWith(
-      fetch(req)
+      fetchAgain(req)
         .then((res) => {
           keep(req, res);
           return res;
@@ -128,7 +135,7 @@ self.addEventListener("fetch", (event) => {
   // Page data for the same pages, so a page opened offline survives its 20-second refresh.
   if (offlineOk && url.pathname.endsWith(".data")) {
     event.respondWith(
-      fetch(req)
+      fetchAgain(req)
         .then((res) => {
           keep(req, res);
           return res;
