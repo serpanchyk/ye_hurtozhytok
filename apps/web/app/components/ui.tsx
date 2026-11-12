@@ -288,10 +288,12 @@ export function BackButton({ to }: { to: string }) {
       aria-label="Назад"
       viewTransition
       onClick={(e) => {
-        const steps = backSteps();
-        if (steps === null) return;
         e.preventDefault();
-        void navigate(steps);
+        const steps = backSteps();
+        if (steps !== null) void navigate(steps);
+        // Nowhere to go back to: up to `to`, in place of this page, so the
+        // page left is not behind it and «Назад» never goes round in circles.
+        else void navigate(to, { replace: true, viewTransition: true });
       }}
     >
       <Icon name="back" />
