@@ -4159,3 +4159,223 @@ html.is-dragging * {
   font-size: 12.5px;
   color: var(--muted);
 }
+
+/* ---------- «Світло»: the day as a 24-hour dial ---------- */
+.power-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 16px 16px;
+  border-radius: var(--r-tile);
+  transition:
+    background 0.6s var(--ease),
+    color 0.6s var(--ease);
+}
+/* No power now: the card goes dark and the cut glows on it. */
+.power-hero.is-off {
+  color: #fff;
+  background:
+    radial-gradient(
+      90% 70% at 50% 45%,
+      rgb(232 149 15 / 0.22),
+      transparent 65%
+    ),
+    linear-gradient(160deg, #22252d, #0d0f14);
+  box-shadow: 0 24px 44px -24px rgb(13 15 20 / 0.7);
+}
+.power-foot {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.is-off .power-foot {
+  color: rgb(255 255 255 / 0.62);
+}
+
+.dial {
+  position: relative;
+  width: min(100%, 320px);
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+.dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* The day ahead is green, the past grey. */
+.dial-track,
+.dial-ahead {
+  fill: none;
+  stroke: rgb(16 18 23 / 0.07);
+  stroke-width: 24;
+}
+.dial-ahead {
+  stroke: rgb(15 143 126 / 0.2);
+}
+.dial-cut {
+  fill: none;
+  stroke: #e8950f;
+  stroke-width: 24;
+  animation: dial-draw 0.9s var(--ease-out) both;
+}
+/* Over the past, cuts fade. */
+.dial-past {
+  fill: none;
+  stroke: rgb(246 248 251 / 0.62);
+  stroke-width: 25;
+}
+.dial-tick {
+  stroke: rgb(16 18 23 / 0.18);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.dial-tick.main {
+  stroke: rgb(16 18 23 / 0.4);
+  stroke-width: 2;
+}
+.dial-hour {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--faint);
+  font-feature-settings: "tnum";
+}
+.dial-time {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--off);
+  font-feature-settings: "tnum";
+}
+.dial-now-dot {
+  fill: var(--now);
+  stroke: #fff;
+  stroke-width: 3;
+}
+.dial-now-pulse {
+  fill: var(--now);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dial-pulse 2.4s ease-out infinite;
+}
+.dial-centre {
+  position: absolute;
+  inset: 22%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+}
+.dial-head {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 6.8vw, 28px);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.dial-line {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-feature-settings: "tnum";
+}
+.dial-sub {
+  font-size: 13px;
+  color: var(--muted);
+  font-feature-settings: "tnum";
+}
+
+.is-off .dial-track {
+  stroke: rgb(255 255 255 / 0.08);
+}
+.is-off .dial-ahead {
+  stroke: rgb(255 255 255 / 0.16);
+}
+.is-off .dial-cut {
+  stroke: #f2a93b;
+  filter: drop-shadow(0 0 10px rgb(242 169 59 / 0.55));
+}
+.is-off .dial-past {
+  stroke: rgb(13 15 20 / 0.68);
+}
+.is-off .dial-tick {
+  stroke: rgb(255 255 255 / 0.2);
+}
+.is-off .dial-tick.main {
+  stroke: rgb(255 255 255 / 0.45);
+}
+.is-off .dial-hour {
+  fill: rgb(255 255 255 / 0.55);
+}
+.is-off .dial-time {
+  fill: #f2a93b;
+}
+.is-off .dial-line {
+  color: #f2a93b;
+}
+.is-off .dial-sub {
+  color: rgb(255 255 255 / 0.62);
+}
+
+/* Tomorrow: a small dial beside the times. */
+.power-next {
+  margin-top: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.power-next .dial {
+  width: 76px;
+  flex: none;
+  margin: 0;
+}
+.dial-sm .dial-track,
+.dial-sm .dial-ahead,
+.dial-sm .dial-cut {
+  stroke-width: 44;
+}
+.power-next > div:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.power-next small {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.power-next b {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+  font-feature-settings: "tnum";
+}
+.power-next span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@keyframes dial-draw {
+  from {
+    stroke-dasharray: 0 1440;
+  }
+}
+@keyframes dial-pulse {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dial-cut,
+  .dial-now-pulse {
+    animation: none;
+  }
+}

@@ -115,6 +115,73 @@ export function powerAt(outages: readonly Slot[], minute: number) {
   return { off: false as const, next: next ?? null };
 }
 
+/** 25 → "25 хв", 80 → "1 год 20 хв", 120 → "2 год". */
+export function inLabel(minutes: number): string {
+  if (minutes < 60) return `${minutes} хв`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} год ${m} хв` : `${h} год`;
+}
+
+/** Minutes without power over the day. */
+export function totalOff(slots: readonly Slot[]): number {
+  return slots.reduce((sum, s) => sum + s.endMin - s.startMin, 0);
+}
+
+export type PowerStatus = {
+  /** null while today's schedule is not known. */
+  off: boolean | null;
+  head: string;
+  line: string;
+  sub: string;
+};
+
+/**
+ * What the dial says in its centre: whether the power is on now and how long
+ * until that changes. A cut until 24:00 that goes on from 00:00 counts as one.
+ */
+export function powerStatus(
+  today: readonly Slot[] | null,
+  tomorrow: readonly Slot[],
+  minute: number,
+): PowerStatus {
+  if (!today)
+    return {
+      off: null,
+      head: "Графіка ще немає",
+      line: "Львівобленерго ще не оприлюднило",
+      sub: "",
+    };
+  const state = powerAt(today, minute);
+  if (state.off) {
+    const carries = state.until === 24 * 60 && tomorrow[0]?.startMin === 0;
+    const until = carries ? 24 * 60 + tomorrow[0].endMin : state.until;
+    return {
+      off: true,
+      head: "Світла немає",
+      line: `ще ${inLabel(until - minute)}`,
+      sub: carries
+        ? `увімкнуть завтра о ${fmtMin(tomorrow[0].endMin)}`
+        : `увімкнуть о ${fmtMin(until)}`,
+    };
+  }
+  if (state.next)
+    return {
+      off: false,
+      head: "Світло є",
+      line: `ще ${inLabel(state.next.startMin - minute)}`,
+      sub: `вимкнуть о ${fmtMin(state.next.startMin)}, до ${fmtMin(state.next.endMin)}`,
+    };
+  return {
+    off: false,
+    head: "Світло є",
+    line: "до кінця дня",
+    sub: tomorrow.length
+      ? `завтра вимкнуть о ${fmtMin(tomorrow[0].startMin)}`
+      : "",
+  };
+}
+
 type Row = Slot & { id: number; date: string; warnedAt: number | null };
 
 /**

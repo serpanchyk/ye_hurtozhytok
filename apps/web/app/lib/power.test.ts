@@ -5,7 +5,9 @@ import {
   morningMessage,
   overlapping,
   parseSchedule,
+  inLabel,
   powerAt,
+  powerStatus,
   rangesLabel,
   warningsDue,
 } from "./power";
@@ -154,5 +156,46 @@ describe("pushes", () => {
       "12:00–16:00. Нагадаємо за 30 хвилин до кожного.",
     );
     expect(morningMessage(cuts, 960)).toBeNull();
+  });
+});
+
+describe("powerStatus", () => {
+  const cut = (startMin: number, endMin: number) => ({ startMin, endMin });
+
+  it("counts down to the cut and to the power coming back", () => {
+    expect(powerStatus([cut(720, 960)], [], 640)).toEqual({
+      off: false,
+      head: "Світло є",
+      line: "ще 1 год 20 хв",
+      sub: "вимкнуть о 12:00, до 16:00",
+    });
+    expect(powerStatus([cut(720, 960)], [], 935)).toMatchObject({
+      off: true,
+      line: "ще 25 хв",
+      sub: "увімкнуть о 16:00",
+    });
+  });
+
+  it("joins a cut until midnight with tomorrow's from 00:00", () => {
+    expect(powerStatus([cut(1320, 1440)], [cut(0, 120)], 1380)).toMatchObject({
+      off: true,
+      line: "ще 3 год",
+      sub: "увімкнуть завтра о 02:00",
+    });
+  });
+
+  it("points to tomorrow when today is over", () => {
+    expect(powerStatus([cut(720, 960)], [cut(360, 540)], 1000)).toMatchObject({
+      off: false,
+      line: "до кінця дня",
+      sub: "завтра вимкнуть о 06:00",
+    });
+    expect(powerStatus(null, [], 600).off).toBeNull();
+  });
+
+  it("says hours and minutes", () => {
+    expect(inLabel(25)).toBe("25 хв");
+    expect(inLabel(120)).toBe("2 год");
+    expect(inLabel(245)).toBe("4 год 5 хв");
   });
 });

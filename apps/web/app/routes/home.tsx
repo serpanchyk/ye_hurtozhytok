@@ -56,7 +56,7 @@ function powerLine(
     return { title: `Світла немає до ${fmtMin(state.until)}`, off: true };
   const left = outages.filter((o) => o.startMin > minute);
   return left.length
-    ? { title: `Сьогодні без світла: ${rangesLabel(left)}`, off: false }
+    ? { title: `Без світла ${rangesLabel(left)}`, off: false }
     : null;
 }
 
@@ -78,7 +78,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             to="/power"
             icon="bolt"
             title={p.power.title}
-            sub="Графік Львівобленерго"
+            sub={
+              p.power.off ? "Графік Львівобленерго" : "Сьогодні за графіком"
+            }
           />
         </div>
       )}
