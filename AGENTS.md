@@ -76,7 +76,9 @@ docs in the same change.
 - The service worker caches only `/`, `/announcements`, `/announcements/:id`,
   `/services`, `/laundry` and `/machines/*` (and their `.data`) plus `/media/*` pictures
   for offline reading, never other personal pages; logout clears the cache.
-  Bump `CACHE` in `public/sw.js` when caching rules change.
+  Bump `CACHE` in `public/sw.js` when caching rules change. Page data asked
+  for ahead of a tap (`app/lib/prefetch.ts`) lives only in the worker's
+  memory for 30 seconds and is handed over once.
 - Reminders to residents are Web Push only; email needs an own domain and is
   not built. The squad's Telegram group gets its news from the bot, which reads
   `activity_log` every two minutes on its own cron trigger

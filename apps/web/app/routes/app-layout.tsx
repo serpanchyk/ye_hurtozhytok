@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Outlet, useMatches } from "react-router";
+import { Outlet, useMatches, useNavigation } from "react-router";
 
 import { TabBar, type Tab } from "~/components/ui";
 import { DevSwitcher } from "~/components/dev-switcher";
@@ -9,6 +9,7 @@ import {
   requireProfile,
 } from "~/lib/auth.server";
 import { useNavDirection } from "~/lib/nav-direction";
+import { usePrefetch } from "~/lib/prefetch";
 import { inWork } from "~/lib/sections";
 import { useSteadyScroll } from "~/lib/use-steady-scroll";
 import { useSwipeNav } from "~/lib/use-swipe-nav";
@@ -30,6 +31,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   useNavDirection();
   useSwipeNav();
+  usePrefetch();
+  const going = useNavigation().state !== "idle";
   const pageRef = useRef<HTMLElement>(null);
   useSteadyScroll(pageRef);
   const matches = useMatches();
@@ -39,6 +42,8 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const tab = last && inWork(last.pathname) ? "services" : handle?.tab;
   return (
     <>
+      {/* Shows at once that a tap was taken while the next page loads. */}
+      <div className="nav-progress" data-on={going || undefined} aria-hidden />
       <main ref={pageRef} className={handle?.wide ? "page wide" : "page"}>
         <Outlet />
       </main>

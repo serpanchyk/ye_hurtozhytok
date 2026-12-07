@@ -1,6 +1,6 @@
 // єГуртожиток service worker: offline read-only pages and booking reminders.
 // Bump the version when the caching rules change: activate drops older caches.
-const CACHE = "eh-v7";
+const CACHE = "eh-v8";
 
 // The home page with announcements, announcements themselves, «Послуги» (the
 // way to the laundry), the laundry page and machine pages are kept for
@@ -46,6 +46,33 @@ const fetchAgain = (req) =>
     self.navigator.onLine ? fetch(req) : Promise.reject(error),
   );
 
+// Page data asked for ahead of a tap (app/lib/prefetch.ts), kept only in
+// memory and only for 30 seconds: the navigation that asks for the same
+// address gets it at once, once. Any change (a request other than GET) or
+// logout drops everything, so nothing older than the change is shown.
+const AHEAD_MS = 30_000;
+const ahead = new Map();
+
+const fetchAhead = (href) => {
+  const now = Date.now();
+  for (const [key, entry] of ahead)
+    if (now - entry.at > AHEAD_MS) ahead.delete(key);
+  if (ahead.has(href)) return;
+  const res = fetch(href).then((r) => {
+    if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+    return r;
+  });
+  res.catch(() => ahead.delete(href));
+  ahead.set(href, { at: now, res });
+  return res.catch(() => {});
+};
+
+const takeAhead = (href) => {
+  const entry = ahead.get(href);
+  ahead.delete(href);
+  return entry && Date.now() - entry.at <= AHEAD_MS ? entry.res : null;
+};
+
 const keep = (req, res) => {
   if (res.status !== 200 || res.type !== "basic") return;
   const copy = res.clone();
@@ -76,7 +103,10 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
+  if (req.method !== "GET") {
+    ahead.clear();
+    return;
+  }
   const url = new URL(req.url);
   if (
     url.origin !== location.origin ||
@@ -106,6 +136,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const offlineOk = OFFLINE_OK(pagePath(url.pathname));
+  const early = url.pathname.endsWith(".data") ? takeAhead(req.url) : null;
 
   // Pages kept for offline reading: network first, the last copy when offline.
   // Other pages are left to the browser: the worker has nothing to add there,
@@ -135,18 +166,31 @@ self.addEventListener("fetch", (event) => {
   // Page data for the same pages, so a page opened offline survives its 20-second refresh.
   if (offlineOk && url.pathname.endsWith(".data")) {
     event.respondWith(
-      fetchAgain(req)
+      (early ? early.catch(() => fetchAgain(req)) : fetchAgain(req))
         .then((res) => {
           keep(req, res);
           return res;
         })
         .catch(() => caches.match(req).then((hit) => hit || Response.error())),
     );
+    return;
   }
+
+  // Other page data asked for ahead: never stored, only handed over once.
+  if (early) event.respondWith(early.catch(() => fetch(req)));
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data === "logout") event.waitUntil(caches.delete(CACHE));
+  if (event.data === "logout") {
+    ahead.clear();
+    event.waitUntil(caches.delete(CACHE));
+    return;
+  }
+  const href = event.data?.ahead;
+  if (typeof href !== "string") return;
+  const url = new URL(href, location.origin);
+  if (url.origin === location.origin && url.pathname.endsWith(".data"))
+    event.waitUntil(fetchAhead(url.href) ?? Promise.resolve());
 });
 
 self.addEventListener("push", (event) => {

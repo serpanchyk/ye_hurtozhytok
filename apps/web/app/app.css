@@ -3362,29 +3362,29 @@ main.page {
   animation: none;
 }
 ::view-transition-old(page) {
-  animation: vt-out 0.16s ease-out both;
+  animation: vt-out 0.12s ease-out both;
 }
 ::view-transition-new(page) {
-  animation: vt-in 0.3s var(--ease-out) both;
+  animation: vt-in 0.2s var(--ease-out) both;
 }
 html[data-nav="right"]::view-transition-old(page),
 html[data-nav="forward"]::view-transition-old(page) {
-  animation: vt-to-left 0.34s var(--ease) both;
+  animation: vt-to-left 0.22s var(--ease) both;
 }
 html[data-nav="right"]::view-transition-new(page),
 html[data-nav="forward"]::view-transition-new(page) {
-  animation: vt-from-right 0.34s var(--ease) both;
+  animation: vt-from-right 0.22s var(--ease) both;
 }
 html[data-nav="left"]::view-transition-old(page),
 html[data-nav="back"]::view-transition-old(page) {
-  animation: vt-to-right 0.34s var(--ease) both;
+  animation: vt-to-right 0.22s var(--ease) both;
 }
 html[data-nav="left"]::view-transition-new(page),
 html[data-nav="back"]::view-transition-new(page) {
-  animation: vt-from-left 0.34s var(--ease) both;
+  animation: vt-from-left 0.22s var(--ease) both;
 }
 ::view-transition-group(tab-pill) {
-  animation-duration: 0.6s;
+  animation-duration: 0.4s;
   animation-timing-function: var(--spring);
 }
 /* The bar's glass blur is captured as a plain rectangle during a page slide,
@@ -3440,6 +3440,35 @@ html[data-nav="back"]::view-transition-new(page) {
 }
 ::view-transition-image-pair(*) {
   isolation: auto;
+}
+/* A thin line along the top while the next page loads. It waits a moment,
+   so a page that is already there (asked for ahead) shows no line at all. */
+.nav-progress {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  height: 3px;
+  background: var(--mine);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.nav-progress[data-on] {
+  opacity: 1;
+  transition-delay: 0.08s;
+  animation: nav-progress 6s var(--ease-out) 0.08s forwards;
+}
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0.1);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
 }
 @keyframes vt-out {
   to {
@@ -4042,6 +4071,10 @@ html.is-dragging * {
   ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
+  }
+  /* Still there, only not moving. */
+  .nav-progress[data-on] {
+    transform: scaleX(0.6);
   }
 }
 
