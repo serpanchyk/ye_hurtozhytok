@@ -1,10 +1,11 @@
 // єГуртожиток service worker: offline read-only pages and booking reminders.
 // Bump the version when the caching rules change: activate drops older caches.
-const CACHE = "eh-v8";
+const CACHE = "eh-v9";
 
 // The home page with announcements, announcements themselves, «Послуги» (the
-// way to the laundry), the laundry page and machine pages are kept for
-// offline reading; «Моє», profile, bookings, forms, complaints, the board,
+// way to the laundry), the laundry page, machine pages and the power cut
+// schedule (/power, most needed when the power and the network are off) are
+// kept for offline reading; «Моє», profile, bookings, forms, complaints, the board,
 // «Мешканці» and the work pages (/work/*) are never cached.
 // Logout clears everything. React Router fetches page data from
 // "<path>.data" ("/_root.data" for "/"), so data requests follow the same rule.
@@ -18,6 +19,7 @@ const OFFLINE_OK = (path) =>
   path === "/" ||
   path === "/services" ||
   path === "/laundry" ||
+  path === "/power" ||
   path.startsWith("/machines/") ||
   path === "/announcements" ||
   /^\/announcements\/\d+$/.test(path);
@@ -33,7 +35,7 @@ const offlineHtml = (error) => `<!doctype html>
 <title>Немає зʼєднання · єГуртожиток</title>
 <body style="margin:0;padding:24px 16px;font:16px/1.5 system-ui,sans-serif;background:#edf2f8;color:#101217">
 <h1 style="margin:0 0 8px;font-size:22px">Немає зʼєднання</h1>
-<p style="margin:0 0 16px">Без інтернету можна переглянути лише головну з оголошеннями, пральню й сторінки пралок, які ви вже відкривали. Записатися, скасувати запис чи запропонувати оголошення можна, коли зʼєднання повернеться.</p>
+<p style="margin:0 0 16px">Без інтернету можна переглянути лише головну з оголошеннями, пральню, сторінки пралок і графік світла, які ви вже відкривали. Записатися, скасувати запис чи запропонувати оголошення можна, коли зʼєднання повернеться.</p>
 <p style="margin:0 0 16px"><a href="" style="color:#2a37d8;font-weight:600">Спробувати ще</a> · <a href="/" style="color:#2a37d8;font-weight:600">На головну</a></p>
 <p style="margin:0;font-size:13px;color:#5b6270">Для розробника: ${escape(String(error && error.message ? `${error.name}: ${error.message}` : error))}; мережа ${self.navigator.onLine ? "є" : "немає"}.</p>
 </body>

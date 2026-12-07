@@ -13,6 +13,7 @@ import { requireProfile } from "~/lib/auth.server";
 import { MAX_ACTIVE, countdown, fmtMin, machineNow } from "~/lib/booking";
 import { upcomingFor } from "~/lib/bookings.server";
 import { machinesOn } from "~/lib/day.server";
+import { outagesOn } from "~/lib/power.server";
 import { dayHeading, kyivMinuteToUtc, kyivNow } from "~/lib/time";
 import { usePolling } from "~/lib/use-polling";
 import type { Route } from "./+types/laundry";
@@ -27,15 +28,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const resident = await requireProfile(request, env);
   const nowMs = Date.now();
   const now = kyivNow(nowMs);
-  const [today, upcoming] = await Promise.all([
+  const [today, upcoming, outages] = await Promise.all([
     machinesOn(env, now.date),
     upcomingFor(env, resident.id, now),
+    outagesOn(env, now.date),
   ]);
 
   const first = upcoming[0];
   return {
     blocked: resident.blocked,
     now,
+    outages,
     full: upcoming.length >= MAX_ACTIVE,
     machines: today.map((m) => {
       const state = machineNow(m.bookings, now.minute);
@@ -89,7 +92,7 @@ function stateText(state: ReturnType<typeof machineNow>, working: boolean) {
 
 export default function Laundry({ loaderData }: Route.ComponentProps) {
   usePolling(20_000);
-  const { blocked, full, machines, next, more, now } = loaderData;
+  const { blocked, full, machines, next, more, now, outages } = loaderData;
   return (
     <>
       <TopBar back="/services" />
@@ -175,6 +178,7 @@ export default function Laundry({ loaderData }: Route.ComponentProps) {
                     bookings={m.slots}
                     mineIds={new Set(m.mine)}
                     nowMin={now.minute}
+                    outages={outages}
                     mini
                   />
                 </Link>

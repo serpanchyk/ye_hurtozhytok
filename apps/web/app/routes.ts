@@ -26,6 +26,7 @@ export default [
     route("complaints/new", "routes/complaint-new.tsx"),
     route("complaints/:id", "routes/complaint.tsx"),
     route("laundry", "routes/laundry.tsx"),
+    route("power", "routes/power.tsx"),
     route("board", "routes/board.tsx"),
     route("board/:id", "routes/board-card.tsx"),
     route("book", "routes/book.tsx"),

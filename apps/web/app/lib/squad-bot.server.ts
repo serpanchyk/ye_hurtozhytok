@@ -26,7 +26,11 @@ import {
   type TaskStatus,
 } from "./db/schema";
 import { shiftStats } from "./shifts.server";
-import { getSetting, setSetting } from "./settings.server";
+import {
+  claimSetting as claim,
+  getSetting,
+  setSetting,
+} from "./settings.server";
 import {
   cardAssignedMessage,
   cardStatusMessage,
@@ -84,19 +88,6 @@ export async function readNewsFromNow(env: Env) {
     .from(activityLog)
     .get();
   await setSetting(env, SETTING_CURSOR, row?.id ?? 0);
-}
-
-/**
- * Moves a JSON setting from `from` to `to` only if nobody did it first, so
- * two runs that overlap never post the same thing twice.
- */
-async function claim(env: Env, key: string, from: unknown, to: unknown) {
-  const done = await getDb(env)
-    .update(settings)
-    .set({ value: JSON.stringify(to), updatedAt: Date.now() })
-    .where(and(eq(settings.key, key), eq(settings.value, JSON.stringify(from))))
-    .returning({ key: settings.key });
-  return done.length > 0;
 }
 
 // ─── News from the activity log ──────────────────────────────────────────

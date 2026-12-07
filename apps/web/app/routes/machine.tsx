@@ -18,6 +18,8 @@ import {
 } from "~/lib/booking";
 import { cancelBooking } from "~/lib/bookings.server";
 import { machinesOn } from "~/lib/day.server";
+import { clipToHours, rangesLabel } from "~/lib/power";
+import { outagesOn } from "~/lib/power.server";
 import { roomLabel } from "~/lib/profile";
 import { isCouncil } from "~/lib/permissions";
 import { notifyCancelledByCouncil } from "~/lib/scheduled.server";
@@ -48,7 +50,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const days = bookableDays(now.date);
   const d = new URL(request.url).searchParams.get("d");
   const date = isDateKey(d) && days.includes(d) ? d : now.date;
-  const machines = await machinesOn(env, date);
+  const [machines, outages] = await Promise.all([
+    machinesOn(env, date),
+    outagesOn(env, date),
+  ]);
   const machine = machines.find((m) => m.slug === params.slug);
   if (!machine) throw new Response("Такої пралки немає.", { status: 404 });
   const isToday = date === now.date;
@@ -87,6 +92,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     })),
     windows: machine.working ? freeWindows(machine.bookings, nowMin) : [],
     council: isCouncil(resident),
+    outages: clipToHours(outages),
   };
 }
 
@@ -122,6 +128,7 @@ export default function MachineDay({
     bookings,
     windows,
     council,
+    outages,
   } = loaderData;
   const y = (m: number) => (m - fromMin) * PX;
   const visible = bookings.filter((b) => b.endMin > fromMin);
@@ -193,6 +200,12 @@ export default function MachineDay({
           <div className="past-row">
             <span>06:00–{fmtMin(fromMin)} уже минуло</span>
             <Icon name="clock" small />
+          </div>
+        )}
+        {outages.length > 0 && (
+          <div className="past-row is-off">
+            <span>Без світла: {rangesLabel(outages)}</span>
+            <Icon name="bolt" small />
           </div>
         )}
         <div className="tl-grid" style={{ height: y(CLOSE_MIN) + 8 }}>
@@ -317,6 +330,18 @@ export default function MachineDay({
                 </Link>
               );
             })}
+          {outages
+            .filter((o) => o.endMin > fromMin)
+            .map((o) => (
+              <div
+                key={`off${o.startMin}`}
+                className="tl-off"
+                style={{
+                  top: y(Math.max(fromMin, o.startMin)),
+                  height: (o.endMin - Math.max(fromMin, o.startMin)) * PX,
+                }}
+              />
+            ))}
           {nowMin !== null && nowMin >= fromMin && nowMin < CLOSE_MIN && (
             <div
               className="tl-now"

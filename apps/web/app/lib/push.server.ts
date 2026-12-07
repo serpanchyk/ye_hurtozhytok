@@ -1,7 +1,7 @@
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import { getDb } from "./db";
-import { pushOutbox, pushSubscriptions } from "./db/schema";
+import { pushOutbox, pushSubscriptions, residents } from "./db/schema";
 import { sendPush, type Subscription } from "./webpush";
 
 export { isSubscription } from "./webpush";
@@ -121,18 +121,46 @@ export const OUTBOX_BATCH = 40;
 /** A claimed row older than this is taken again (its run must have died). */
 const STALE_CLAIM_MS = 10 * 60_000;
 
-/** Queues one message for every subscribed device, except those of `exceptResidentId`. */
-export async function enqueueBroadcast(
-  env: Env,
-  message: { title: string; body: string; url: string },
-  exceptResidentId?: number,
-): Promise<void> {
+type Message = { title: string; body: string; url: string };
+
+/** Queues one message for every device that `where` (over push_subscriptions) lets through. */
+async function enqueue(env: Env, message: Message, where: SQL) {
   if (!pushEnabled(env)) return;
   await getDb(env).run(sql`
     INSERT INTO ${pushOutbox} (subscription_id, title, body, url, created_at)
     SELECT id, ${message.title}, ${message.body}, ${message.url}, ${Date.now()}
     FROM ${pushSubscriptions}
-    WHERE resident_id != ${exceptResidentId ?? -1}`);
+    WHERE ${where}`);
+}
+
+/** Queues one message for every subscribed device, except those of `exceptResidentId`. */
+export async function enqueueBroadcast(
+  env: Env,
+  message: Message,
+  exceptResidentId?: number,
+): Promise<void> {
+  await enqueue(env, message, sql`resident_id != ${exceptResidentId ?? -1}`);
+}
+
+/** Queues one message for every device of those who keep pushes about power cuts on. */
+export async function enqueuePowerAlert(
+  env: Env,
+  message: Message,
+): Promise<void> {
+  await enqueue(
+    env,
+    message,
+    sql`resident_id IN (SELECT id FROM ${residents} WHERE power_alerts = 1)`,
+  );
+}
+
+/** Queues one message for every device of one person. */
+export async function enqueueFor(
+  env: Env,
+  residentId: number,
+  message: Message,
+): Promise<void> {
+  await enqueue(env, message, sql`resident_id = ${residentId}`);
 }
 
 /**

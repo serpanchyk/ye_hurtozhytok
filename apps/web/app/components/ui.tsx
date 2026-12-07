@@ -11,6 +11,7 @@ import {
   fmtMin,
   type Slot,
 } from "~/lib/booking";
+import { clipToHours, rangesLabel } from "~/lib/power";
 
 export type IconName =
   | "washer"
@@ -37,6 +38,7 @@ export type IconName =
   | "work"
   | "grid"
   | "walk"
+  | "bolt"
   | "x";
 
 /** One SVG sprite per page; icons reference it with <use>. */
@@ -144,6 +146,9 @@ export function IconSprite() {
       <symbol id="i-lock" viewBox="0 0 24 24">
         <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
         <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+      </symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24">
+        <path d="M13.5 2.8 5.5 13.2h6l-1 8 8-10.4h-6z" />
       </symbol>
       <symbol id="i-shield" viewBox="0 0 24 24">
         <path d="M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6z" />
@@ -332,6 +337,7 @@ export function DayStrip({
   nowMin,
   pick,
   mini,
+  outages = [],
 }: {
   label: string;
   bookings: readonly (Slot & { id: number })[];
@@ -339,13 +345,24 @@ export function DayStrip({
   nowMin: number | null;
   pick?: Slot | null;
   mini?: boolean;
+  /** Power cuts, hatched under the bookings. */
+  outages?: readonly Slot[];
 }) {
-  const aria = bookings.length
-    ? `${label}: зайнято ${bookings.map((b) => `${fmtMin(b.startMin)}–${fmtMin(b.endMin)}`).join(", ")}`
-    : `${label}: увесь день вільно`;
+  const aria =
+    (bookings.length
+      ? `${label}: зайнято ${rangesLabel(bookings)}`
+      : `${label}: увесь день вільно`) +
+    (outages.length ? `; без світла ${rangesLabel(outages)}` : "");
   return (
     <div className="strip" role="img" aria-label={aria}>
       <div className="strip-track">
+        {clipToHours(outages).map((o) => (
+          <span
+            key={`off${o.startMin}`}
+            className="seg-off"
+            style={{ left: pct(o.startMin), width: wid(o.startMin, o.endMin) }}
+          />
+        ))}
         {bookings.flatMap((b) => [
           b.startMin - BUFFER_MIN >= OPEN_MIN ? (
             <span

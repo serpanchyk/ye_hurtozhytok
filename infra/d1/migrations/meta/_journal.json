@@ -85,6 +85,13 @@
       "when": 1794434649762,
       "tag": "0011_activity_entity_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796674305759,
+      "tag": "0012_power",
+      "breakpoints": true
     }
   ]
 }

@@ -74,7 +74,7 @@ docs in the same change.
 - Forms must work without JavaScript (React Router `<Form>`); JavaScript only
   enhances them. Offline mode is read-only.
 - The service worker caches only `/`, `/announcements`, `/announcements/:id`,
-  `/services`, `/laundry` and `/machines/*` (and their `.data`) plus `/media/*` pictures
+  `/services`, `/laundry`, `/machines/*` and `/power` (and their `.data`) plus `/media/*` pictures
   for offline reading, never other personal pages; logout clears the cache.
   Bump `CACHE` in `public/sw.js` when caching rules change. Page data asked
   for ahead of a tap (`app/lib/prefetch.ts`) lives only in the worker's
@@ -84,11 +84,16 @@ docs in the same change.
   `activity_log` every two minutes on its own cron trigger
   (`lib/squad-bot.server.ts`); a change needs no extra call to reach it, only
   its activity entry.
+- Power cuts come from Львівобленерго's schedule for group 1.1, fetched every
+  ten minutes on a third cron trigger (`lib/power.server.ts`, parsing in
+  `lib/power.ts`). A text the parser does not understand changes nothing;
+  power cuts never block a booking, they are only shown and pushed.
 
 ## Testing And Checks
 
 - Unit tests live next to the code as `*.test.ts` (Vitest).
-- Cover time conversion, booking rules and free-time search, permissions.
+- Cover time conversion, booking rules and free-time search, permissions,
+  and reading the power cut schedule.
 - Before finishing run from the repository root: `npm run format`,
   `npm run typecheck`, `npm test`, `npm run build`. CI runs the same.
 

@@ -22,6 +22,8 @@ import {
 } from "~/lib/booking";
 import { createBooking, upcomingFor } from "~/lib/bookings.server";
 import { machinesOn } from "~/lib/day.server";
+import { clipToHours, overlapping, rangesLabel } from "~/lib/power";
+import { outagesOn } from "~/lib/power.server";
 import { canBook } from "~/lib/permissions";
 import {
   WEEKDAYS_SHORT,
@@ -49,9 +51,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const date = isDateKey(d) && days.includes(d) ? d : now.date;
   const nowMin = date === now.date ? now.minute : null;
 
-  const [machines, upcoming] = await Promise.all([
+  const [machines, upcoming, outages] = await Promise.all([
     machinesOn(env, date),
     upcomingFor(env, resident.id, now),
+    outagesOn(env, date),
   ]);
   const list = machines.map((m) => ({
     id: m.id,
@@ -110,6 +113,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     start,
     active: upcoming.length,
     canBook: canBook(resident),
+    outages: clipToHours(outages),
   };
 }
 
@@ -160,7 +164,8 @@ function fitting(
 }
 
 export default function Book({ loaderData, actionData }: Route.ComponentProps) {
-  const { today, date, nowMin, days, machines, machineId, active } = loaderData;
+  const { today, date, nowMin, days, machines, machineId, active, outages } =
+    loaderData;
   const allowed = loaderData.canBook;
   const hydrated = useHydrated();
   const busy = useNavigation().state === "submitting";
@@ -204,6 +209,10 @@ export default function Book({ loaderData, actionData }: Route.ComponentProps) {
     }).toString();
   const left = MAX_ACTIVE - active;
   const ready = start !== null && machine.starts.includes(start);
+  const dark =
+    start === null
+      ? []
+      : overlapping({ startMin: start, endMin: start + len }, outages);
 
   return (
     <Form method="post" replace>
@@ -292,16 +301,25 @@ export default function Book({ loaderData, actionData }: Route.ComponentProps) {
               value={start}
               onChange={setStart}
               onLenChange={setWanted}
+              outages={outages}
               note={
-                shortened
-                  ? `Цього дня найдовше вільне вікно — ${durationLabel(len)}`
-                  : undefined
+                dark.length
+                  ? `Світла не буде ${rangesLabel(dark)}: пралка може не працювати`
+                  : shortened
+                    ? `Цього дня найдовше вільне вікно — ${durationLabel(len)}`
+                    : undefined
               }
             />
           </>
         ) : (
           // Before JavaScript: two plain lists. The server re-checks the pair.
           <div className="pick-fallback">
+            {outages.length > 0 && (
+              <p className="empty-note" style={{ marginTop: 0 }}>
+                <Icon name="bolt" small />
+                <span>Світла не буде: {rangesLabel(outages)}</span>
+              </p>
+            )}
             <ChoiceChips
               name="start"
               legend="Початок"

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { getDb } from "./db";
 import { settings } from "./db/schema";
@@ -26,4 +26,22 @@ export async function setSetting(env: Env, key: string, value: unknown) {
 
 export async function deleteSetting(env: Env, key: string) {
   await getDb(env).delete(settings).where(eq(settings.key, key));
+}
+
+/**
+ * Moves a JSON setting from `from` to `to` only if nobody did it first, so
+ * two runs that overlap never send the same thing twice.
+ */
+export async function claimSetting(
+  env: Env,
+  key: string,
+  from: unknown,
+  to: unknown,
+) {
+  const done = await getDb(env)
+    .update(settings)
+    .set({ value: JSON.stringify(to), updatedAt: Date.now() })
+    .where(and(eq(settings.key, key), eq(settings.value, JSON.stringify(from))))
+    .returning({ key: settings.key });
+  return done.length > 0;
 }

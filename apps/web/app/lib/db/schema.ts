@@ -81,6 +81,10 @@ export const residents = sqliteTable(
     room: text("room"),
     // Telegram username without "@", optional, so others can reach the person.
     telegram: text("telegram"),
+    // Pushes about power cuts (lib/power.server.ts); on until the person turns them off.
+    powerAlerts: integer("power_alerts", { mode: "boolean" })
+      .notNull()
+      .default(true),
     blocked: integer("blocked", { mode: "boolean" }).notNull().default(false),
     // Bumped on block so open sessions stop working at once.
     sessionVersion: integer("session_version").notNull().default(1),
@@ -356,6 +360,23 @@ export const pushOutbox = sqliteTable(
   (t) => [index("push_outbox_claimed_idx").on(t.claimedAt, t.id)],
 );
 
+// Power cuts of the dormitory's group from Львівобленерго's schedule
+// (lib/power.server.ts). A changed time is a new row, so its warning goes again.
+export const outages = sqliteTable(
+  "outages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    // Kyiv calendar date "YYYY-MM-DD" and minutes from Kyiv midnight (end may be 1440).
+    date: text("date").notNull(),
+    startMin: integer("start_min").notNull(),
+    endMin: integer("end_min").notNull(),
+    // When the push 30 minutes before went out; it is sent only once.
+    warnedAt: integer("warned_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("outages_slot_idx").on(t.date, t.startMin, t.endMin)],
+);
+
 export const activityLog = sqliteTable(
   "activity_log",
   {
@@ -396,3 +417,4 @@ export type Task = typeof tasks.$inferSelect;
 export type Complaint = typeof complaints.$inferSelect;
 export type Shift = typeof shifts.$inferSelect;
 export type Patrol = typeof patrols.$inferSelect;
+export type Outage = typeof outages.$inferSelect;

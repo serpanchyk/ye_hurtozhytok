@@ -27,12 +27,13 @@
       "VAPID_PRIVATE_KEY",
     ],
   },
-  // Every minute: reminders 15 minutes before a booking starts, then the next
-  // batch of queued push messages (important announcements). Every two
+  // Every minute: reminders 15 minutes before a booking starts and pushes
+  // about power cuts, then the next batch of queued push messages. Every two
   // minutes, apart: the squad's Telegram bot (SQUAD_BOT_CRON in
-  // app/lib/scheduled.server.ts).
+  // app/lib/scheduled.server.ts). Every ten: Львівобленерго's schedule
+  // (POWER_CRON).
   "triggers": {
-    "crons": ["* * * * *", "*/2 * * * *"],
+    "crons": ["* * * * *", "*/2 * * * *", "*/10 * * * *"],
   },
   // Public address is https://ehurtozhytok.pages.dev (apps/gateway forwards to this Worker).
   "workers_dev": false,

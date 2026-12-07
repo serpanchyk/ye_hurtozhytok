@@ -82,11 +82,18 @@
 .timeline .tl-free:active {
   transform: scale(0.985);
 }
-/* The day name on other days is neutral, not a free/busy state. */
-.day-head .state.neutral {
-  color: var(--ink-2);
-  background: rgb(16 18 23 / 0.07);
+/* A power cut: hatching laid over the day; taps go through to the blocks. */
+.tl-off {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  border-radius: 16px;
+  background: var(--off-hatch);
+  opacity: 0.45;
+  pointer-events: none;
 }
-.day-head .state.neutral::before {
-  display: none;
+.timeline .past-row.is-off {
+  color: var(--off);
+  background: var(--off-soft);
 }

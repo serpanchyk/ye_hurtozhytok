@@ -26,6 +26,7 @@ export type ActivityAction =
   | "booking.released"
   | "resident.joined"
   | "resident.profile"
+  | "resident.power_alerts"
   | "resident.blocked"
   | "resident.unblocked"
   | "role.granted"

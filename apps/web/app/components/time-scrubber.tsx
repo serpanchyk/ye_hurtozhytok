@@ -19,6 +19,7 @@ import {
   maxLengthAt,
   type Slot,
 } from "~/lib/booking";
+import { clipToHours, overlapping } from "~/lib/power";
 
 /** Pixels per 5-minute step: an hour is 96px, big enough for a thumb. */
 const STEP_PX = 8;
@@ -64,6 +65,8 @@ export type ScrubberProps = {
   onLenChange?: (len: number) => void;
   /** Replaces the hint, for example when the wanted length had to shrink. */
   note?: string;
+  /** Power cuts: hatched on the day; such time can still be booked. */
+  outages?: readonly Slot[];
 };
 
 /**
@@ -82,6 +85,7 @@ export function TimeScrubber({
   onChange,
   onLenChange,
   note,
+  outages = [],
 }: ScrubberProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(360);
@@ -432,7 +436,10 @@ export function TimeScrubber({
     nowMin !== null && live < Math.ceil(nowMin / STEP_MIN) * STEP_MIN;
   const status =
     starts.length === 0 ? "none" : free ? "free" : past ? "past" : "busy";
-  const statusLabel = STATUS_LABEL[status];
+  const dark =
+    status === "free" &&
+    overlapping({ startMin: live, endMin: live + len }, outages).length > 0;
+  const statusLabel = dark ? "Без світла" : STATUS_LABEL[status];
   const x = (m: number) => (m - OPEN_MIN) * PX_PER_MIN;
 
   const hours: number[] = [];
@@ -440,7 +447,7 @@ export function TimeScrubber({
 
   return (
     <div
-      className={`scrubber is-${status}${settling ? " is-moving" : ""}${resizing ? " is-resizing" : ""}${limit && limit !== "min" ? " is-limit" : ""}`}
+      className={`scrubber is-${status}${dark ? " is-dark" : ""}${settling ? " is-moving" : ""}${resizing ? " is-resizing" : ""}${limit && limit !== "min" ? " is-limit" : ""}`}
     >
       {/* The readout changes on every step while the day moves; screen readers
           hear only the settled choice. */}
@@ -519,6 +526,16 @@ export function TimeScrubber({
               </span>
             ))}
             <div className="scrub-band">
+              {clipToHours(outages).map((o) => (
+                <span
+                  key={`off${o.startMin}`}
+                  className="seg-off"
+                  style={{
+                    left: x(o.startMin),
+                    width: (o.endMin - o.startMin) * PX_PER_MIN,
+                  }}
+                />
+              ))}
               {bookings.map((b) => (
                 <span key={`b${b.id}`}>
                   {b.startMin - BUFFER_MIN >= OPEN_MIN && (

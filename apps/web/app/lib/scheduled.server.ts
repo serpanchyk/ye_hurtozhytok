@@ -5,6 +5,7 @@ import { dueReminders } from "./bookings.server";
 import { getDb } from "./db";
 import { bookings, machines } from "./db/schema";
 import { drainOutbox, notify, pushEnabled } from "./push.server";
+import { refreshPower, sendPowerAlerts } from "./power.server";
 import { runSquadBot } from "./squad-bot.server";
 import { addDays, dateLong, kyivDateKey } from "./time";
 
@@ -13,6 +14,8 @@ import { addDays, dateLong, kyivDateKey } from "./time";
  * posts never eat the request budget of reminders and queued pushes.
  */
 export const SQUAD_BOT_CRON = "*/2 * * * *";
+/** Львівобленерго's schedule is fetched on a trigger of its own too. */
+export const POWER_CRON = "*/10 * * * *";
 
 export async function runScheduled(
   env: Env,
@@ -20,14 +23,23 @@ export async function runScheduled(
   scheduledTime: number,
 ) {
   if (cron === SQUAD_BOT_CRON) await runSquadBot(env, scheduledTime);
+  else if (cron === POWER_CRON) await refreshPower(env, scheduledTime);
   else await runEveryMinute(env, scheduledTime);
 }
 
-/** Runs every minute: booking reminders, then the next batch of queued messages. */
+/**
+ * Runs every minute: booking reminders and pushes about power cuts, then the
+ * next batch of queued messages.
+ */
 async function runEveryMinute(env: Env, scheduledTime: number) {
   if (!pushEnabled(env)) return;
   try {
     await sendReminders(env, scheduledTime);
+  } catch (error) {
+    console.error("reminders failed", error);
+  }
+  try {
+    await sendPowerAlerts(env, scheduledTime);
   } finally {
     await drainOutbox(env);
   }

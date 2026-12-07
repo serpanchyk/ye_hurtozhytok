@@ -1,9 +1,11 @@
 import { Form } from "react-router";
 
+import { PowerSwitch, powerAlertsChoice } from "~/components/power-switch";
 import { ProfileForm } from "~/components/profile-form";
 import { ReminderSwitch } from "~/components/reminder-switch";
 import { Credit, Icon, TopBar } from "~/components/ui";
 import { requireProfile } from "~/lib/auth.server";
+import { setPowerAlerts } from "~/lib/power.server";
 import { initials } from "~/lib/profile";
 import { saveProfile } from "~/lib/residents.server";
 import type { Route } from "./+types/profile";
@@ -22,6 +24,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     room: r.room,
     telegram: r.telegram,
     blocked: r.blocked,
+    powerAlerts: r.powerAlerts,
     vapidKey: env.VAPID_PUBLIC_KEY ?? "",
   };
 }
@@ -29,7 +32,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export async function action({ request, context }: Route.ActionArgs) {
   const env = context.cloudflare.env;
   const resident = await requireProfile(request, env);
-  const result = await saveProfile(env, resident, await request.formData());
+  const form = await request.formData();
+  const power = powerAlertsChoice(form);
+  if (power !== null) {
+    await setPowerAlerts(env, resident.id, power);
+    return null;
+  }
+  const result = await saveProfile(env, resident, form);
   return result.ok ? { saved: true as const } : { errors: result.errors };
 }
 
@@ -69,6 +78,7 @@ export default function Profile({
       />
 
       <ReminderSwitch vapidKey={p.vapidKey} />
+      <PowerSwitch on={p.powerAlerts} />
 
       <Form
         method="post"

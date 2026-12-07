@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 
 import { AnnouncementRow, ImportantCard } from "~/components/announcement";
-import { Credit, Icon, TopBar } from "~/components/ui";
+import { Credit, Icon, LinkRow, TopBar } from "~/components/ui";
 import { agoLabel, feedSections } from "~/lib/announcements";
 import { listPublished } from "~/lib/announcements.server";
 import { requireProfile } from "~/lib/auth.server";
@@ -9,6 +9,9 @@ import {
   canProposeAnnouncement,
   canPublishAnnouncements,
 } from "~/lib/permissions";
+import { fmtMin } from "~/lib/booking";
+import { powerAt, rangesLabel } from "~/lib/power";
+import { outagesOn } from "~/lib/power.server";
 import { vocative } from "~/lib/profile";
 import { kyivDateKey, kyivNow } from "~/lib/time";
 import { usePolling } from "~/lib/use-polling";
@@ -21,8 +24,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const me = await requireProfile(request, env);
   const nowMs = Date.now();
-  const today = kyivNow(nowMs).date;
-  const list = await listPublished(env);
+  const now = kyivNow(nowMs);
+  const today = now.date;
+  const [list, outages] = await Promise.all([
+    listPublished(env),
+    outagesOn(env, today),
+  ]);
   const s = feedSections(list, today, nowMs);
   const ago = (ms: number | null) =>
     ms ? agoLabel(kyivDateKey(ms), today) : "";
@@ -35,7 +42,22 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     upcoming: s.upcoming,
     fresh: s.fresh.map((a) => ({ ...a, ago: ago(a.publishedAt) })),
     more: s.history.length,
+    power: powerLine(outages, now.minute),
   };
+}
+
+/** A line about today's power cuts still ahead, or null when there are none. */
+function powerLine(
+  outages: Awaited<ReturnType<typeof outagesOn>>,
+  minute: number,
+) {
+  const state = powerAt(outages, minute);
+  if (state.off)
+    return { title: `Світла немає до ${fmtMin(state.until)}`, off: true };
+  const left = outages.filter((o) => o.startMin > minute);
+  return left.length
+    ? { title: `Сьогодні без світла: ${rangesLabel(left)}`, off: false }
+    : null;
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
@@ -49,6 +71,17 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <h2 className="title" style={{ marginBottom: 16 }}>
         {first ? `Привіт, ${first}` : "Привіт!"}
       </h2>
+
+      {p.power && (
+        <div className="glass" style={{ padding: "4px 0", marginBottom: 14 }}>
+          <LinkRow
+            to="/power"
+            icon="bolt"
+            title={p.power.title}
+            sub="Графік Львівобленерго"
+          />
+        </div>
+      )}
 
       <div className="ann-feed">
         {p.important.map((a) => (

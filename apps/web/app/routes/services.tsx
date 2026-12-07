@@ -82,6 +82,7 @@ export default function Services({ loaderData }: Route.ComponentProps) {
       </h2>
       <nav className="service-grid" aria-label="Послуги">
         <Tile to="/laundry" icon="washer" title="Пральня" />
+        <Tile to="/power" icon="bolt" title="Світло" />
         <Tile to="/board" icon="board" title="Дошка" />
         <Tile to="/complaints" icon="mail" title="Звернення" />
         {announce && (

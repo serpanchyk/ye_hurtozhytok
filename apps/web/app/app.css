@@ -49,6 +49,14 @@
   --free-soft: rgb(15 143 126 / 0.13);
   --busy: rgb(16 18 23 / 0.16);
   --now: #e5484d;
+  /* Power cuts: amber hatching, unlike grey «busy»; bookable all the same. */
+  --off: #8a5300;
+  --off-soft: rgb(232 149 15 / 0.16);
+  --off-hatch: repeating-linear-gradient(
+    -45deg,
+    rgb(232 149 15 / 0.75) 0 2.5px,
+    rgb(232 149 15 / 0.18) 2.5px 7px
+  );
   --danger: #c4282e;
   --r-tile: 26px;
   --r-row: 18px;
@@ -484,6 +492,7 @@ h2.title {
 .seg-buf,
 .seg-mine,
 .seg-past,
+.seg-off,
 .seg-pick {
   position: absolute;
   top: 0;
@@ -499,6 +508,9 @@ h2.title {
     rgb(16 18 23 / 0.1) 0 3px,
     transparent 3px 6px
   );
+}
+.seg-off {
+  background: var(--off-hatch);
 }
 .seg-mine {
   background: linear-gradient(180deg, #4250ee, #2a37d8);
@@ -974,6 +986,14 @@ h2.title {
 }
 .day-head .state {
   margin-top: 4px;
+}
+/* A day head without a free/busy state: another day, or nothing known yet. */
+.day-head .state.neutral {
+  color: var(--ink-2);
+  background: rgb(16 18 23 / 0.07);
+}
+.day-head .state.neutral::before {
+  display: none;
 }
 .timeline {
   position: relative;
@@ -3063,6 +3083,11 @@ input[type="search"]::-webkit-search-decoration {
 .scrubber.is-busy .scrub-time,
 .scrubber.is-past .scrub-time {
   color: var(--danger);
+}
+/* Free, but the power is off for part of it: bookable all the same. */
+.scrubber.is-free.is-dark .scrub-status {
+  color: var(--off);
+  background: var(--off-soft);
 }
 .scrubber.is-none .scrub-status {
   color: var(--muted);
