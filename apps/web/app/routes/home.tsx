@@ -78,9 +78,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             to="/power"
             icon="bolt"
             title={p.power.title}
-            sub={
-              p.power.off ? "Графік Львівобленерго" : "Сьогодні за графіком"
-            }
+            sub={p.power.off ? "Графік Львівобленерго" : "Сьогодні за графіком"}
           />
         </div>
       )}
